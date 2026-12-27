@@ -1,0 +1,62 @@
+
+name: Build MuTube IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Check repository privacy
+        if: ${{ !github.event.repository.private }}
+        run: |
+          echo "Please use a private repository."
+          exit 1
+
+      - name: Download MuTube source
+        run: |
+          git clone --depth 1 https://github.com/Exaphis/mutube.git source
+
+      - name: Install dependencies
+        run: |
+          command -v uv || brew install uv
+          uv python install 3.14
+
+      - name: Check Xcode tvOS SDK
+        run: |
+          xcodebuild -version
+          xcrun --sdk appletvos --show-sdk-path
+
+      - name: Download original YouTube IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: source
+        run: |
+          mkdir -p ipa
+          gh release download youtube-input \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "YouTube_4.54.01_decrypted.ipa" \
+            --dir ipa
+
+      - name: Build MuTube
+        working-directory: source
+        run: |
+          make clean
+          make
+          ls -lh mutube.ipa
+          unzip -tq mutube.ipa
+
+      - name: Upload MuTube IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: MuTube-tvOS
+          path: source/mutube.ipa
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
