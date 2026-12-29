@@ -1,0 +1,39 @@
+name: Build MuTube IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Check Xcode SDK
+        run: |
+          xcodebuild -version
+          xcrun --sdk appletvos --show-sdk-path
+
+      - name: Check YouTube IPA
+        run: |
+          ls -lh ipa/
+          test -f ipa/YouTube_4.54.01_decrypted.ipa
+
+      - name: Build MuTube
+        run: |
+          make clean
+          make
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: MuTube-IPA
+          path: mutube.ipa
+          if-no-files-found: error
