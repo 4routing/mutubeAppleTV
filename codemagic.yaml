@@ -1,0 +1,38 @@
+workflows:
+  mutube-build:
+    name: Build MuTube Apple TV IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+
+    environment:
+      xcode: latest
+
+    scripts:
+      - name: Install uv
+        script: |
+          brew install uv
+          uv --version
+
+      - name: Check tvOS SDK
+        script: |
+          xcodebuild -version
+          xcrun --sdk appletvos --show-sdk-path
+
+      - name: Check YouTube IPA
+        script: |
+          ls -lh ipa/
+          test -f ipa/YouTube_4.54.01_decrypted.ipa
+          unzip -tq ipa/YouTube_4.54.01_decrypted.ipa
+
+      - name: Build MuTube
+        script: |
+          make clean
+          make
+
+      - name: Verify IPA
+        script: |
+          test -f mutube.ipa
+          ls -lh mutube.ipa
+
+    artifacts:
+      - mutube.ipa
